@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, useNavigate } from 'react-router-dom';
 import { Navbar } from './components/Layout/Navbar';
 import { HomePage } from './pages/HomePage';
@@ -6,17 +6,23 @@ import { ListingsPage } from './pages/ListingsPage';
 import { PropertyDetailPage } from './pages/PropertyDetailPage';
 import { FavoritesPage } from './pages/FavoritesPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { WalletModal } from './components/Wallet/WalletModal';
+import { onAccountsChanged } from './utils/wallet';
 
 const AppContent: React.FC = () => {
-  const [walletConnected, setWalletConnected] = useState(false);
+  const [walletAddress, setWalletAddress] = useState<string | null>(null);
+  const walletConnected = !!walletAddress;
   const [favorites, setFavorites] = useState(['1', '4']);
+  const [isWalletModalOpen, setWalletModalOpen] = useState(false);
   const navigate = useNavigate();
+  
+  useEffect(() => {
+    const cleanup = onAccountsChanged((addr) => setWalletAddress(addr));
+    return cleanup;
+  }, []);
 
   const handleConnectWallet = () => {
-    // Mock wallet connection with animation
-    setTimeout(() => {
-      setWalletConnected(!walletConnected);
-    }, 1000);
+    setWalletModalOpen(true);
   };
 
   const handleToggleFavorite = (propertyId: string) => {
@@ -36,6 +42,7 @@ const AppContent: React.FC = () => {
       <Navbar 
         onConnectWallet={handleConnectWallet}
         walletConnected={walletConnected}
+        walletAddress={walletAddress}
       />
       
       <Routes>
@@ -77,10 +84,20 @@ const AppContent: React.FC = () => {
             <DashboardPage 
               walletConnected={walletConnected}
               onConnectWallet={handleConnectWallet}
+              walletAddress={walletAddress}
             />
           } 
         />
       </Routes>
+
+      <WalletModal 
+        isOpen={isWalletModalOpen}
+        onClose={() => setWalletModalOpen(false)}
+        onConnected={(addr) => {
+          setWalletAddress(addr);
+        }}
+        currentAddress={walletAddress}
+      />
     </>
   );
 };
